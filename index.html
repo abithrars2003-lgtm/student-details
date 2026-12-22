@@ -22,9 +22,33 @@
       min-width: 320px;
       min-height: 100vh;
       margin: 0;
-      display: grid;
-      place-items: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       padding: 2rem 1.25rem;
+    }
+
+    .site-header {
+      width: min(100%, 620px);
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .about-link {
+      padding: .65rem 1rem;
+      color: #fff;
+      background: #56816e;
+      border-radius: 8px;
+      font-size: .9rem;
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .about-link:hover,
+    .about-link:focus-visible {
+      background: #426b59;
     }
 
     main {
@@ -80,6 +104,9 @@
   </style>
 </head>
 <body>
+  <header class="site-header">
+    <a class="about-link" href="about.html">About us</a>
+  </header>
   <main>
     <p class="label">A little about me</p>
     <h1>Hi, I’m Abithra.</h1>
