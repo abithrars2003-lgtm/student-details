@@ -4,95 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Learn more about Abithra.">
+  <meta name="theme-color" content="#f5f7f5">
   <title>About Abithra</title>
-  <style>
-    :root {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #263238;
-      background: #f7f8f6;
-      font-synthesis: none;
-      text-rendering: optimizeLegibility;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      min-width: 320px;
-      min-height: 100vh;
-      margin: 0;
-      display: grid;
-      place-items: center;
-      padding: 2rem 1.25rem;
-    }
-
-    main {
-      width: min(100%, 720px);
-      padding: clamp(2rem, 7vw, 4rem);
-      background: #fff;
-      border: 1px solid #e8ece8;
-      border-radius: 20px;
-      box-shadow: 0 16px 48px rgb(38 50 56 / 6%);
-    }
-
-    .label {
-      margin: 0 0 1rem;
-      color: #56816e;
-      font-size: .78rem;
-      font-weight: 700;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-
-    h1 {
-      margin: 0;
-      color: #243b32;
-      font-size: clamp(2.5rem, 9vw, 4rem);
-      letter-spacing: -.05em;
-      line-height: 1.1;
-    }
-
-    .section-list {
-      margin-top: 1rem;
-    }
-
-    .section-list section {
-      padding-block: 1.25rem;
-      border-top: 1px solid #e8ece8;
-    }
-
-    h2 {
-      margin: 0;
-      color: #243b32;
-      font-size: 1.1rem;
-    }
-
-    .section-list p {
-      margin: .5rem 0 0;
-      color: #59665f;
-      font-size: 1rem;
-      line-height: 1.75;
-    }
-
-    .home-link {
-      display: inline-block;
-      margin-top: 2rem;
-      color: #426b59;
-      font-weight: 650;
-      text-decoration: none;
-    }
-
-    .home-link:hover,
-    .home-link:focus-visible {
-      text-decoration: underline;
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
-  <main>
-    <p class="label">About me</p>
-    <h1>A little more about me</h1>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>Abithra</span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="about.html" aria-current="page">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">
+      Dark theme
+    </button>
+  </header>
+
+  <main class="page-shell">
+    <header class="page-heading">
+      <p class="eyebrow">About me</p>
+      <h1>A little more about me</h1>
+    </header>
 
     <div class="section-list">
       <section aria-labelledby="about-me-title">
@@ -136,8 +73,6 @@
       </section>
     </div>
 
-    <a class="home-link" href="index.html">Back to home</a>
-    <a class="home-link" href="contact.html" style="margin-left: 1rem">Contact</a>
   </main>
 </body>
 </html>
