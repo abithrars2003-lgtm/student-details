@@ -1,0 +1,25 @@
+[Unit]
+Description=Student Details contact backend
+After=network.target
+
+[Service]
+Type=simple
+User=student-details
+Group=student-details
+WorkingDirectory=/opt/student-details
+Environment=HOST=127.0.0.1
+Environment=PORT=8000
+Environment=DB_PATH=/var/lib/student-details/contacts.sqlite3
+StateDirectory=student-details
+StateDirectoryMode=0750
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/student-details/backend/demo.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

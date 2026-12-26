@@ -18,7 +18,12 @@ from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = Path(__file__).resolve().parent / "contacts.sqlite3"
+DB_PATH = Path(
+    os.environ.get(
+        "DB_PATH",
+        str(Path(__file__).resolve().parent / "contacts.sqlite3"),
+    )
+)
 MAX_REQUEST_BYTES = 16_384
 MAX_NAME_LENGTH = 100
 MAX_EMAIL_LENGTH = 254
