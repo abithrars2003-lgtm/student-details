@@ -38,6 +38,7 @@ STATIC_FILES = {
     "/": "index.html",
     "/index.html": "index.html",
     "/about.html": "about.html",
+    "/hi.html": "hi.html",
     "/contact.html": "contact.html",
     "/admin.html": "admin.html",
     "/styles.css": "styles.css",
