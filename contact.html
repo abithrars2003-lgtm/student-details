@@ -30,6 +30,23 @@
       <p class="eyebrow">Get in touch</p>
       <h1>Contact</h1>
     </header>
+    <section class="contact-form-panel" aria-labelledby="contact-form-title">
+      <p class="eyebrow">Send a message</p>
+      <h2 id="contact-form-title">I’d love to hear from you</h2>
+      <form class="contact-form" id="contact-form">
+        <label for="contact-name">Name</label>
+        <input id="contact-name" name="name" type="text" maxlength="100" autocomplete="name" required>
+
+        <label for="contact-email">Email</label>
+        <input id="contact-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" rows="6" maxlength="5000" required></textarea>
+
+        <button class="contact-submit" type="submit">Send message</button>
+        <p class="form-status" id="contact-form-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
     <dl class="contact-list">
       <div class="contact-item">
         <dt>LinkedIn</dt>

@@ -249,6 +249,82 @@ h1 {
   box-shadow: var(--shadow);
 }
 
+.contact-form-panel {
+  max-width: 680px;
+  margin-bottom: 2rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.contact-form-panel h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.3rem, 4vw, 1.65rem);
+  letter-spacing: -.03em;
+}
+
+.contact-form {
+  display: grid;
+  gap: .65rem;
+  margin-top: 1.5rem;
+}
+
+.contact-form label {
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  margin-bottom: .55rem;
+  padding: .8rem .9rem;
+  color: var(--text);
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+}
+
+.contact-form textarea {
+  min-height: 9rem;
+  resize: vertical;
+}
+
+.contact-form input:focus-visible,
+.contact-form textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.contact-submit {
+  justify-self: start;
+  padding: .75rem 1rem;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border: 0;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.contact-submit:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.form-status {
+  min-height: 1.5em;
+  margin: .2rem 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
 .contact-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -275,6 +351,176 @@ h1 {
   color: var(--muted);
   line-height: 1.6;
   overflow-wrap: anywhere;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.admin-page {
+  width: min(880px, calc(100% - 3rem));
+}
+
+.admin-status {
+  min-height: 1.5em;
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+.admin-auth-panel,
+.admin-dashboard,
+.admin-message-detail {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.admin-auth-panel {
+  max-width: 520px;
+}
+
+.admin-auth-panel h2,
+.admin-dashboard h2,
+.admin-message-detail h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+.admin-auth-form {
+  display: grid;
+  gap: .65rem;
+  margin-top: 1.5rem;
+}
+
+.admin-auth-form label {
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.admin-auth-form input {
+  width: 100%;
+  margin-bottom: .55rem;
+  padding: .8rem .9rem;
+  color: var(--text);
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+}
+
+.admin-auth-form input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-dashboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.admin-button {
+  padding: .6rem .85rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.admin-button:hover {
+  border-color: var(--accent);
+}
+
+.admin-button-danger {
+  color: #a32121;
+}
+
+:root[data-theme="dark"] .admin-button-danger {
+  color: #ffaaa3;
+}
+
+.admin-message-list {
+  display: grid;
+  gap: .8rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-message-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.admin-message-summary h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.admin-message-summary p {
+  margin: .4rem 0 0;
+  color: var(--muted);
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-message-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: .5rem;
+}
+
+.admin-empty-state {
+  padding: 1rem;
+  color: var(--muted);
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.admin-message-detail {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: var(--page);
+  box-shadow: none;
+}
+
+.admin-message-detail dl {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+}
+
+.admin-message-detail dt {
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.admin-message-detail dd {
+  margin: .35rem 0 0;
+  color: var(--text);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 @media (max-width: 680px) {
@@ -305,6 +551,15 @@ h1 {
   .section-list,
   .contact-list {
     grid-template-columns: 1fr;
+  }
+
+  .admin-page {
+    width: min(100% - 2rem, 880px);
+  }
+
+  .admin-message-item {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 
