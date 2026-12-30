@@ -31,9 +31,12 @@ MAX_MESSAGE_LENGTH = 5_000
 PASSWORD_ITERATIONS = 600_000
 SESSION_LIFETIME_SECONDS = 8 * 60 * 60
 SESSION_COOKIE = "admin_session"
+LEARNER_SESSION_COOKIE = "lms_session"
 SESSION_LOCK = threading.Lock()
 ACTIVE_SESSIONS = {}
+LEARNER_SESSIONS = {}
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+WHATSAPP_PATTERN = re.compile(r"\+?[\d ()-]{7,20}")
 STATIC_FILES = {
     "/": "index.html",
     "/index.html": "index.html",
@@ -43,6 +46,17 @@ STATIC_FILES = {
     "/admin.html": "admin.html",
     "/styles.css": "styles.css",
     "/script.js": "script.js",
+    "/app/register.html": "app/register.html",
+    "/app/login.html": "app/login.html",
+    "/app/auth.css": "app/auth.css",
+    "/app/auth.js": "app/auth.js",
+    "/app/dashboard.html": "app/dashboard.html",
+    "/app/dashboard.css": "app/dashboard.css",
+    "/app/dashboard.js": "app/dashboard.js",
+    "/app/admin": "app/admin.html",
+    "/app/admin.html": "app/admin.html",
+    "/app/admin.css": "app/admin.css",
+    "/app/admin.js": "app/admin.js",
 }
 
 
@@ -67,6 +81,79 @@ def initialize_database():
                 password_hash BLOB NOT NULL,
                 iterations INTEGER NOT NULL
             )
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS lms_users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                whatsapp TEXT NOT NULL,
+                password_salt BLOB NOT NULL,
+                password_hash BLOB NOT NULL,
+                iterations INTEGER NOT NULL,
+                registered_at TEXT NOT NULL DEFAULT (
+                    strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                )
+            )
+            """
+        )
+        columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(lms_users)")
+        }
+        if "is_banned" not in columns:
+            connection.execute(
+                "ALTER TABLE lms_users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0"
+            )
+
+        phones = {}
+        users = connection.execute(
+            "SELECT id, whatsapp FROM lms_users"
+        ).fetchall()
+        for user_id, whatsapp in users:
+            digits = re.sub(r"\D", "", whatsapp)
+            if not 7 <= len(digits) <= 15:
+                raise RuntimeError(
+                    f"Cannot migrate LMS user {user_id}: invalid WhatsApp number."
+                )
+            normalized = f"+{digits}"
+            existing_user = phones.get(normalized)
+            if existing_user is not None:
+                raise RuntimeError(
+                    "Cannot migrate duplicate LMS WhatsApp numbers for users "
+                    f"{existing_user} and {user_id}."
+                )
+            phones[normalized] = user_id
+            if whatsapp != normalized:
+                connection.execute(
+                    "UPDATE lms_users SET whatsapp = ? WHERE id = ?",
+                    (normalized, user_id),
+                )
+
+        connection.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_lms_users_whatsapp_unique
+            ON lms_users (whatsapp)
+            """
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS lms_login_activity (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                email TEXT NOT NULL,
+                outcome TEXT NOT NULL CHECK (outcome IN ('success', 'failed', 'banned')),
+                attempted_at TEXT NOT NULL DEFAULT (
+                    strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                )
+            )
+            """
+        )
+        connection.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_lms_login_activity_attempted
+            ON lms_login_activity (attempted_at, id)
             """
         )
 
@@ -171,9 +258,374 @@ class ContactRequestHandler(BaseHTTPRequestHandler):
                 return None
         return token
 
-    def _require_admin(self):
+    def _learner_session_email(self):
+        cookies = SimpleCookie()
+        try:
+            cookies.load(self.headers.get("Cookie", ""))
+        except CookieError:
+            return None
+
+        cookie = cookies.get(LEARNER_SESSION_COOKIE)
+        if cookie is None:
+            return None
+
+        token = cookie.value
+        with SESSION_LOCK:
+            session = LEARNER_SESSIONS.get(token)
+            if session is None:
+                return None
+            email, expires_at = session
+            if expires_at <= time.monotonic():
+                LEARNER_SESSIONS.pop(token, None)
+                return None
+        return email
+
+    def _auth_register(self):
+        if not self._has_same_origin():
+            self._send_json(403, {"error": "Request origin was rejected."})
+            return
+
+        payload = self._read_json()
+        if payload is None:
+            return
+        name = payload.get("name")
+        email = payload.get("email")
+        whatsapp = payload.get("whatsapp")
+        password = payload.get("password")
+        if not all(isinstance(value, str) for value in (name, email, whatsapp, password)):
+            self._send_json(400, {"error": "Complete all registration fields."})
+            return
+
+        name = name.strip()
+        email = email.strip().lower()
+        whatsapp = whatsapp.strip()
+        if not name or len(name) > MAX_NAME_LENGTH:
+            self._send_json(400, {"error": "Enter a name of 1 to 100 characters."})
+            return
+        if len(email) > MAX_EMAIL_LENGTH or not EMAIL_PATTERN.fullmatch(email):
+            self._send_json(400, {"error": "Enter a valid email address."})
+            return
+        digits = re.sub(r"\D", "", whatsapp)
+        if not WHATSAPP_PATTERN.fullmatch(whatsapp) or not 7 <= len(digits) <= 15:
+            self._send_json(400, {"error": "Enter a valid WhatsApp number with 7 to 15 digits."})
+            return
+        whatsapp = f"+{digits}"
+        if not 8 <= len(password) <= 128:
+            self._send_json(400, {"error": "Password must be 8 to 128 characters."})
+            return
+
+        salt = secrets.token_bytes(16)
+        password_hash = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), salt, PASSWORD_ITERATIONS
+        )
+        try:
+            with closing(sqlite3.connect(DB_PATH)) as connection, connection:
+                cursor = connection.execute(
+                    """
+                    INSERT INTO lms_users
+                        (name, email, whatsapp, password_salt, password_hash, iterations)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (name, email, whatsapp, salt, password_hash, PASSWORD_ITERATIONS),
+                )
+                user = connection.execute(
+                    """
+                    SELECT name, email, whatsapp, registered_at
+                    FROM lms_users WHERE id = ?
+                    """,
+                    (cursor.lastrowid,),
+                ).fetchone()
+        except sqlite3.IntegrityError:
+            self._send_json(
+                409,
+                {"error": "An account already uses this email or WhatsApp number."},
+            )
+            return
+        except sqlite3.Error:
+            self.log_error("Could not save LMS registration.")
+            self._send_json(500, {"error": "Your account could not be created. Please try again."})
+            return
+
+        self._send_json(
+            201,
+            {
+                "message": "Your LMS account has been created. You can now sign in.",
+                "user": {
+                    "name": user[0],
+                    "email": user[1],
+                    "whatsapp": user[2],
+                    "registered_at": user[3],
+                },
+            },
+        )
+
+    def _auth_login(self):
+        if not self._has_same_origin():
+            self._send_json(403, {"error": "Request origin was rejected."})
+            return
+
+        payload = self._read_json()
+        if payload is None:
+            return
+        email = payload.get("email")
+        password = payload.get("password")
+        if not isinstance(email, str) or not isinstance(password, str):
+            self._send_json(400, {"error": "Enter your email and password."})
+            return
+        email = email.strip().lower()
+        if len(email) > MAX_EMAIL_LENGTH or not EMAIL_PATTERN.fullmatch(email):
+            self._send_json(400, {"error": "Enter a valid email address."})
+            return
+
+        try:
+            with closing(sqlite3.connect(DB_PATH)) as connection, connection:
+                user = connection.execute(
+                    """
+                    SELECT id, name, password_salt, password_hash, iterations, is_banned
+                    FROM lms_users WHERE email = ?
+                    """,
+                    (email,),
+                ).fetchone()
+        except sqlite3.Error:
+            self.log_error("Could not load LMS account for sign-in.")
+            self._send_json(500, {"error": "Sign-in is temporarily unavailable."})
+            return
+
+        if user is None:
+            hashlib.pbkdf2_hmac(
+                "sha256", password.encode("utf-8"), b"\0" * 16, PASSWORD_ITERATIONS
+            )
+            if not self._record_lms_login(None, email, "failed"):
+                self._send_json(500, {"error": "Sign-in activity could not be recorded."})
+                return
+            self._send_json(401, {"error": "Email or password is incorrect."})
+            return
+
+        user_id, name, salt, expected_hash, iterations, is_banned = user
+        if not 1 <= iterations <= 2_000_000:
+            self._send_json(401, {"error": "Email or password is incorrect."})
+            return
+        actual_hash = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+        if not hmac.compare_digest(actual_hash, expected_hash):
+            if not self._record_lms_login(user_id, email, "failed"):
+                self._send_json(500, {"error": "Sign-in activity could not be recorded."})
+                return
+            self._send_json(401, {"error": "Email or password is incorrect."})
+            return
+        if is_banned:
+            if not self._record_lms_login(user_id, email, "banned"):
+                self._send_json(500, {"error": "Sign-in activity could not be recorded."})
+                return
+            self._send_json(
+                403,
+                {"error": "This account is disabled. Please contact the administrator."},
+            )
+            return
+
+        with SESSION_LOCK:
+            try:
+                with closing(sqlite3.connect(DB_PATH)) as connection, connection:
+                    current_user = connection.execute(
+                        "SELECT is_banned FROM lms_users WHERE id = ?",
+                        (user_id,),
+                    ).fetchone()
+            except sqlite3.Error:
+                self.log_error("Could not confirm LMS account status.")
+                self._send_json(500, {"error": "Sign-in is temporarily unavailable."})
+                return
+
+            if current_user is None:
+                if not self._record_lms_login(user_id, email, "failed"):
+                    self._send_json(500, {"error": "Sign-in activity could not be recorded."})
+                    return
+                self._send_json(401, {"error": "Email or password is incorrect."})
+                return
+            if current_user[0]:
+                if not self._record_lms_login(user_id, email, "banned"):
+                    self._send_json(500, {"error": "Sign-in activity could not be recorded."})
+                    return
+                self._send_json(
+                    403,
+                    {"error": "This account is disabled. Please contact the administrator."},
+                )
+                return
+            if not self._record_lms_login(user_id, email, "success"):
+                self._send_json(500, {"error": "Sign-in activity could not be recorded."})
+                return
+
+            token = secrets.token_urlsafe(32)
+            LEARNER_SESSIONS[token] = (
+                email,
+                time.monotonic() + SESSION_LIFETIME_SECONDS,
+            )
+
+        cookie = (
+            f"{LEARNER_SESSION_COOKIE}={token}; Path=/; HttpOnly; "
+            f"SameSite=Strict; Max-Age={SESSION_LIFETIME_SECONDS}"
+        )
+        self._send_json(
+            200,
+            {"message": f"Welcome back, {name}. You are signed in."},
+            {"Set-Cookie": cookie},
+        )
+
+    def _record_lms_login(self, user_id, email, outcome):
+        try:
+            with closing(sqlite3.connect(DB_PATH)) as connection, connection:
+                connection.execute(
+                    """
+                    INSERT INTO lms_login_activity (user_id, email, outcome)
+                    VALUES (?, ?, ?)
+                    """,
+                    (user_id, email, outcome),
+                )
+        except sqlite3.Error:
+            self.log_error("Could not save LMS login activity.")
+            return False
+        return True
+
+    def _admin_lms_users(self):
+        if not self._require_admin("Please sign in as an administrator."):
+            return
+        try:
+            with closing(sqlite3.connect(DB_PATH)) as connection, connection:
+                connection.row_factory = sqlite3.Row
+                users = connection.execute(
+                    """
+                    SELECT
+                        u.id, u.name, u.email, u.whatsapp, u.registered_at,
+                        u.is_banned,
+                        COUNT(CASE WHEN a.outcome = 'success' THEN 1 END)
+                            AS successful_logins,
+                        MAX(CASE WHEN a.outcome = 'success' THEN a.attempted_at END)
+                            AS last_login_at
+                    FROM lms_users AS u
+                    LEFT JOIN lms_login_activity AS a ON a.user_id = u.id
+                    GROUP BY u.id
+                    ORDER BY u.registered_at DESC, u.id DESC
+                    """
+                ).fetchall()
+                activity = connection.execute(
+                    """
+                    SELECT a.email, u.name, a.outcome, a.attempted_at
+                    FROM lms_login_activity AS a
+                    LEFT JOIN lms_users AS u ON u.id = a.user_id
+                    ORDER BY a.attempted_at DESC, a.id DESC
+                    LIMIT 100
+                    """
+                ).fetchall()
+        except sqlite3.Error:
+            self.log_error("Could not load LMS users or login activity.")
+            self._send_json(500, {"error": "User information could not be loaded."})
+            return
+
+        self._send_json(
+            200,
+            {
+                "users": [dict(row) for row in users],
+                "activity": [dict(row) for row in activity],
+            },
+        )
+
+    def _admin_set_lms_user_banned(self, user_id):
+        if not self._has_same_origin():
+            self._send_json(403, {"error": "Request origin was rejected."})
+            return
+        if not self._require_admin("Please sign in as an administrator."):
+            return
+        payload = self._read_json()
+        if payload is None:
+            return
+        banned = payload.get("banned")
+        if not isinstance(banned, bool):
+            self._send_json(400, {"error": "Choose whether to ban this user."})
+            return
+
+        try:
+            with closing(sqlite3.connect(DB_PATH)) as connection, connection:
+                cursor = connection.execute(
+                    "UPDATE lms_users SET is_banned = ? WHERE id = ?",
+                    (int(banned), user_id),
+                )
+                user = connection.execute(
+                    "SELECT email FROM lms_users WHERE id = ?",
+                    (user_id,),
+                ).fetchone()
+        except sqlite3.Error:
+            self.log_error("Could not update LMS user ban status.")
+            self._send_json(500, {"error": "The user status could not be updated."})
+            return
+        if cursor.rowcount == 0 or user is None:
+            self._send_json(404, {"error": "User not found."})
+            return
+        if banned:
+            self._revoke_lms_sessions(user[0])
+        self._send_json(
+            200,
+            {"message": "User banned." if banned else "User unbanned."},
+        )
+
+    def _revoke_lms_sessions(self, email):
+        with SESSION_LOCK:
+            tokens = [
+                token
+                for token, (session_email, _) in LEARNER_SESSIONS.items()
+                if session_email == email
+            ]
+            for token in tokens:
+                LEARNER_SESSIONS.pop(token, None)
+
+    def _admin_delete_lms_user(self, user_id):
+        if not self._has_same_origin():
+            self._send_json(403, {"error": "Request origin was rejected."})
+            return
+        if not self._require_admin("Please sign in as an administrator."):
+            return
+        try:
+            with closing(sqlite3.connect(DB_PATH)) as connection, connection:
+                user = connection.execute(
+                    "SELECT email FROM lms_users WHERE id = ?",
+                    (user_id,),
+                ).fetchone()
+                if user is None:
+                    self._send_json(404, {"error": "User not found."})
+                    return
+                connection.execute("DELETE FROM lms_users WHERE id = ?", (user_id,))
+        except sqlite3.Error:
+            self.log_error("Could not delete LMS user.")
+            self._send_json(500, {"error": "The user could not be deleted."})
+            return
+        self._revoke_lms_sessions(user[0])
+        self._send_json(200, {"message": "User deleted."})
+
+    def _auth_logout(self):
+        if not self._has_same_origin():
+            self._send_json(403, {"error": "Request origin was rejected."})
+            return
+
+        cookies = SimpleCookie()
+        try:
+            cookies.load(self.headers.get("Cookie", ""))
+        except CookieError:
+            cookies = SimpleCookie()
+        cookie = cookies.get(LEARNER_SESSION_COOKIE)
+        if cookie is not None:
+            with SESSION_LOCK:
+                LEARNER_SESSIONS.pop(cookie.value, None)
+        self._send_json(
+            200,
+            {"message": "You have signed out."},
+            {
+                "Set-Cookie": (
+                    f"{LEARNER_SESSION_COOKIE}=; Path=/; HttpOnly; "
+                    "SameSite=Strict; Max-Age=0"
+                )
+            },
+        )
+
+    def _require_admin(self, error_message="Please sign in to manage messages."):
         if self._session_token() is None:
-            self._send_json(401, {"error": "Please sign in to manage messages."})
+            self._send_json(401, {"error": error_message})
             return False
         return True
 
@@ -276,8 +728,50 @@ class ContactRequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/api/auth/session":
+            email = self._learner_session_email()
+            if email is None:
+                self._send_json(200, {"authenticated": False, "user": None})
+                return
+
+            try:
+                with closing(sqlite3.connect(DB_PATH)) as connection, connection:
+                    user = connection.execute(
+                        """
+                        SELECT name, email, whatsapp, registered_at, is_banned
+                        FROM lms_users WHERE email = ?
+                        """,
+                        (email,),
+                    ).fetchone()
+            except sqlite3.Error:
+                self.log_error("Could not verify the LMS session.")
+                self._send_json(500, {"error": "Your session could not be verified."})
+                return
+
+            if user is None:
+                self._send_json(200, {"authenticated": False, "user": None})
+                return
+            if user[4]:
+                self._send_json(200, {"authenticated": False, "user": None})
+                return
+            self._send_json(
+                200,
+                {
+                    "authenticated": True,
+                    "user": {
+                        "name": user[0],
+                        "email": user[1],
+                        "whatsapp": user[2],
+                        "registered_at": user[3],
+                    },
+                },
+            )
+            return
         if path == "/api/admin/session":
             self._send_json(200, {"authenticated": self._session_token() is not None})
+            return
+        if path == "/api/admin/lms/users":
+            self._admin_lms_users()
             return
 
         if path == "/api/admin/messages" or re.fullmatch(r"/api/admin/messages/\d+", path):
@@ -319,11 +813,24 @@ class ContactRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path == "/api/auth/register":
+            self._auth_register()
+            return
+        if path == "/api/auth/login":
+            self._auth_login()
+            return
+        if path == "/api/auth/logout":
+            self._auth_logout()
+            return
         if path == "/api/admin/login":
             self._admin_login()
             return
         if path == "/api/admin/logout":
             self._admin_logout()
+            return
+        match = re.fullmatch(r"/api/admin/lms/users/(\d+)/ban", path)
+        if match is not None:
+            self._admin_set_lms_user_banned(int(match.group(1)))
             return
         if path != "/api/contact":
             self._send_json(404, {"error": "Not found."})
@@ -390,6 +897,11 @@ class ContactRequestHandler(BaseHTTPRequestHandler):
         self._send_json(201, {"message": "Thanks! Your message has been sent."})
 
     def do_DELETE(self):
+        lms_user_match = re.fullmatch(r"/api/admin/lms/users/(\d+)", urlsplit(self.path).path)
+        if lms_user_match is not None:
+            self._admin_delete_lms_user(int(lms_user_match.group(1)))
+            return
+
         match = re.fullmatch(r"/api/admin/messages/(\d+)", urlsplit(self.path).path)
         if match is None:
             self._send_json(404, {"error": "Not found."})

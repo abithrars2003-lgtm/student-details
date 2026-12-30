@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Manage Aster LMS accounts and review sign-in activity.">
+  <meta name="theme-color" content="#f5f6fb">
+  <title>Admin dashboard | Aster LMS</title>
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" href="../index.html" aria-label="Aster Learning home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3.5 14.6 9l5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1L9.4 9 12 3.5Z"/></svg>
+        </span>
+        <span>Aster <span class="brand-light">Admin</span></span>
+      </a>
+      <p class="nav-caption">ADMINISTRATION</p>
+      <nav class="admin-nav" aria-label="Admin navigation">
+        <a href="#users" class="admin-nav-link active">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8m1 2.2a5 5 0 0 1 3.5 4.8"/></svg>
+          Users
+        </a>
+        <a href="#activity" class="admin-nav-link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+          Login activity
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="secure-note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
+          <span>Admin access only</span>
+        </div>
+        <a class="back-link" href="/app/login.html">Learner sign in <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <p class="topbar-kicker">ASTER LEARNING</p>
+          <h1>Admin dashboard</h1>
+        </div>
+        <div class="admin-topbar-actions">
+          <span class="admin-badge"><span></span> Administrator</span>
+          <button class="logout-button" id="admin-logout" type="button" aria-label="Sign out of admin account" title="Sign out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="admin-notice" id="admin-notice" role="status" aria-live="polite" hidden></div>
+      <main class="admin-content">
+        <section class="admin-login-card" id="admin-login-panel" aria-labelledby="admin-login-heading" hidden>
+          <div class="login-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
+          </div>
+          <p class="section-kicker">RESTRICTED AREA</p>
+          <h2 id="admin-login-heading">Admin sign in</h2>
+          <p class="login-description">Sign in with the administrator account configured for this server.</p>
+          <form id="admin-login-form">
+            <label for="admin-username">Admin username</label>
+            <input id="admin-username" name="username" type="text" autocomplete="username" required>
+            <label for="admin-password">Password</label>
+            <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+            <button type="submit" class="primary-button" id="admin-login-submit">Sign in to admin</button>
+            <p class="login-error" id="admin-login-error" role="alert" aria-live="assertive"></p>
+          </form>
+        </section>
+
+        <section class="admin-dashboard" id="admin-dashboard" hidden>
+          <div class="page-intro">
+            <div>
+              <p class="section-kicker">ACCOUNT MANAGEMENT</p>
+              <h2>Users &amp; sign-ins</h2>
+              <p>Review learner accounts, login activity, and account access.</p>
+            </div>
+            <button class="refresh-button" id="refresh-users" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg>
+              Refresh
+            </button>
+          </div>
+
+          <section class="metric-grid" aria-label="User summary">
+            <article class="metric-card">
+              <span class="metric-icon purple" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M17 8h4m-2-2v4"/></svg></span>
+              <div><p>Total accounts</p><strong id="user-count">0</strong></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>
+              <div><p>Active accounts</p><strong id="active-count">0</strong></div>
+            </article>
+            <article class="metric-card">
+              <span class="metric-icon amber" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg></span>
+              <div><p>Banned accounts</p><strong id="banned-count">0</strong></div>
+            </article>
+          </section>
+
+          <section class="admin-card" id="users" aria-labelledby="users-heading">
+            <div class="card-heading">
+              <div><h3 id="users-heading">Learner accounts</h3><p>Manage account access and review sign-in totals.</p></div>
+              <label class="search-box">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+                <input id="user-search" type="search" placeholder="Search users" aria-label="Search users">
+              </label>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>User</th><th>WhatsApp</th><th>Registered</th><th>Sign-ins</th><th>Last sign-in</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="users-body"></tbody>
+              </table>
+              <p class="empty-table" id="users-empty" hidden>No learner accounts match this search.</p>
+            </div>
+          </section>
+
+          <section class="admin-card activity-card" id="activity" aria-labelledby="activity-heading">
+            <div class="card-heading">
+              <div><h3 id="activity-heading">Recent login activity</h3><p>Latest 100 recorded sign-in attempts, including failed and banned attempts.</p></div>
+              <span class="activity-live"><i></i> Audit log</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Account</th><th>Sign-in time</th><th>Result</th></tr></thead>
+                <tbody id="activity-body"></tbody>
+              </table>
+              <p class="empty-table" id="activity-empty" hidden>No login attempts have been recorded.</p>
+            </div>
+          </section>
+          <p class="admin-footer">Aster Learning <span>·</span> Admin activity and account data are private.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

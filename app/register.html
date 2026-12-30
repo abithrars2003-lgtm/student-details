@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create your learning account and get started with your LMS.">
+  <meta name="theme-color" content="#f5f6fb">
+  <title>Create account | Aster LMS</title>
+  <link rel="stylesheet" href="auth.css">
+  <script src="auth.js" defer></script>
+</head>
+<body>
+  <main class="auth-layout">
+    <aside class="welcome-panel" aria-label="About Aster LMS">
+      <a class="brand" href="../index.html" aria-label="Aster LMS home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3.5 14.6 9l5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1L9.4 9 12 3.5Z"/></svg>
+        </span>
+        <span>Aster <span class="brand-light">Learning</span></span>
+      </a>
+
+      <div class="welcome-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT CHAPTER STARTS HERE</p>
+        <h1>Make room for<br>what you’ll <em>learn.</em></h1>
+        <p class="welcome-description">One calm place to build skills, find your rhythm, and keep moving forward.</p>
+
+        <div class="course-card">
+          <div class="course-card-top">
+            <span class="course-icon purple" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h6"/></svg>
+            </span>
+            <span class="course-label">YOUR LEARNING SPACE</span>
+            <span class="course-dots" aria-hidden="true">•••</span>
+          </div>
+          <div class="course-card-body">
+            <p class="course-title">A little progress, every day.</p>
+            <p class="course-subtitle">Your courses and milestones, all in one place.</p>
+            <div class="progress-label"><span>Learning path</span><span>Ready when you are</span></div>
+            <div class="progress-track"><span></span></div>
+          </div>
+        </div>
+
+        <ul class="benefit-list">
+          <li>
+            <span class="benefit-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>
+            <span><strong>Learn at your pace</strong><small>Pick up right where you left off</small></span>
+          </li>
+          <li>
+            <span class="benefit-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg></span>
+            <span><strong>See your progress</strong><small>Turn small steps into big growth</small></span>
+          </li>
+        </ul>
+      </div>
+      <p class="panel-footer">A thoughtful space for lifelong learners.</p>
+    </aside>
+
+    <section class="form-panel" aria-labelledby="form-title">
+      <div class="form-panel-inner">
+        <div class="mobile-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.6 9l5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1L9.4 9 12 3.5Z"/></svg></span>
+          <span>Aster Learning</span>
+        </div>
+        <div class="form-heading">
+          <p class="eyebrow form-eyebrow">GET STARTED FOR FREE</p>
+          <h2 id="form-title">Create your account</h2>
+          <p>Join your learning space in just a moment.</p>
+        </div>
+
+        <form class="auth-form" id="register-form">
+          <label for="register-name">Full name</label>
+          <div class="input-wrap">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+            <input id="register-name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Your name" required>
+          </div>
+
+          <label for="register-email">Email address</label>
+          <div class="input-wrap">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>
+            <input id="register-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required>
+          </div>
+
+          <label for="register-whatsapp">WhatsApp number</label>
+          <div class="input-wrap">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M9 8.5c.3 2.5 2 4.2 4.5 4.5"/></svg>
+            <input id="register-whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" pattern="[+]?[0-9 ()-]{7,20}" placeholder="+1 555 123 4567" aria-describedby="whatsapp-hint" required>
+          </div>
+          <p class="field-hint" id="whatsapp-hint">Include your country code if possible.</p>
+
+          <label for="register-password">Password</label>
+          <div class="input-wrap">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>
+            <input id="register-password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters" required>
+            <button class="password-toggle" type="button" data-password-toggle="register-password" aria-label="Show password">Show</button>
+          </div>
+
+          <label for="registered-at">Registered at</label>
+          <div class="input-wrap input-readonly">
+            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M4 9h16"/></svg>
+            <input id="registered-at" type="text" value="Set automatically when you join" readonly aria-describedby="registered-hint">
+          </div>
+          <p class="field-hint" id="registered-hint">Saved by the LMS when your account is created.</p>
+
+          <button class="submit-button" type="submit">
+            Create account
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+          <p class="form-status" id="register-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <p class="form-switch">Already have an account? <a href="login.html">Sign in</a></p>
+        <p class="terms-note">By continuing, you agree to use your learning space responsibly.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
